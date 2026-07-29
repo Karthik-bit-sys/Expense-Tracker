@@ -1,0 +1,18 @@
+{
+  "name": "expense-tracker-dashboard",
+  "version": "1.0.0",
+  "description": "Full-stack expense tracker dashboard with categories, budgets, and charts.",
+  "main": "server/index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server/index.js",
+    "seed": "node server/seed.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.3.0",
+    "express": "^4.19.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

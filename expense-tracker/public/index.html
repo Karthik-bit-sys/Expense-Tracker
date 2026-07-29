@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ledger — Expense Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="wordmark">Ledger<span>.</span></div>
+    <div class="month-switcher">
+      <button id="prevMonthBtn" aria-label="Previous month">‹</button>
+      <span id="monthLabel">—</span>
+      <button id="nextMonthBtn" aria-label="Next month">›</button>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" id="settingsBtn">Budget</button>
+      <button class="btn btn-primary" id="addExpenseBtn">+ Add expense</button>
+    </div>
+  </div>
+</header>
+
+<main class="app" id="app">
+
+  <!-- Receipt-style summary strip -->
+  <section class="receipt-row" id="receiptRow"></section>
+
+  <!-- Charts -->
+  <section class="charts-row">
+    <div class="panel chart-panel">
+      <div class="panel-head">
+        <h2>Spending by category</h2>
+        <span class="panel-sub" id="categoryPanelSub"></span>
+      </div>
+      <div class="chart-body">
+        <canvas id="categoryChart"></canvas>
+        <div class="empty-inline hidden" id="categoryEmpty">No expenses logged this month yet.</div>
+      </div>
+      <ul class="legend" id="categoryLegend"></ul>
+    </div>
+    <div class="panel chart-panel">
+      <div class="panel-head">
+        <h2>Daily trend</h2>
+        <span class="panel-sub" id="dailyPanelSub"></span>
+      </div>
+      <div class="chart-body">
+        <canvas id="dailyChart"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ledger table -->
+  <section class="panel ledger-panel">
+    <div class="panel-head">
+      <h2>Transactions</h2>
+      <div class="ledger-controls">
+        <input type="text" id="searchInput" placeholder="Search notes or category…" />
+        <select id="categoryFilter"><option value="">All categories</option></select>
+      </div>
+    </div>
+    <div class="ledger-scroll">
+      <table class="ledger-table">
+        <thead>
+          <tr>
+            <th class="col-date">Date</th>
+            <th class="col-category">Category</th>
+            <th class="col-note">Note</th>
+            <th class="col-amount">Amount</th>
+            <th class="col-actions"></th>
+          </tr>
+        </thead>
+        <tbody id="ledgerBody"></tbody>
+      </table>
+      <div class="empty-inline hidden" id="ledgerEmpty">
+        No transactions match — try a different month, category, or search.
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Add / edit expense modal -->
+<div class="modal-overlay hidden" id="expenseModalOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="expenseModalTitle">Add expense</h3>
+      <button class="modal-close" id="closeExpenseModal">✕</button>
+    </div>
+    <form id="expenseForm">
+      <input type="hidden" id="expenseId" />
+      <label>Amount</label>
+      <input type="number" id="expenseAmount" step="0.01" min="0.01" placeholder="0.00" required />
+
+      <label>Category</label>
+      <div class="cat-select-row">
+        <select id="expenseCategory" required></select>
+        <button type="button" class="btn btn-ghost small" id="newCategoryBtn">+ New</button>
+      </div>
+
+      <label>Date</label>
+      <input type="date" id="expenseDate" required />
+
+      <label>Note</label>
+      <input type="text" id="expenseNote" maxlength="120" placeholder="What was this for?" />
+
+      <p class="form-error hidden" id="expenseFormError"></p>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-danger hidden" id="deleteExpenseBtn">Delete</button>
+        <div class="modal-actions-right">
+          <button type="button" class="btn btn-ghost" id="cancelExpenseBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- New category modal -->
+<div class="modal-overlay hidden" id="categoryModalOverlay">
+  <div class="modal modal-small">
+    <div class="modal-head">
+      <h3>New category</h3>
+      <button class="modal-close" id="closeCategoryModal">✕</button>
+    </div>
+    <form id="categoryForm">
+      <label>Name</label>
+      <input type="text" id="categoryName" maxlength="30" placeholder="e.g. Pets" required />
+      <label>Icon (emoji)</label>
+      <input type="text" id="categoryIcon" maxlength="4" placeholder="🐾" value="📌" />
+      <label>Color</label>
+      <input type="color" id="categoryColor" value="#C9A227" />
+      <p class="form-error hidden" id="categoryFormError"></p>
+      <div class="modal-actions">
+        <div class="modal-actions-right">
+          <button type="button" class="btn btn-ghost" id="cancelCategoryBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Budget settings modal -->
+<div class="modal-overlay hidden" id="settingsModalOverlay">
+  <div class="modal modal-small">
+    <div class="modal-head">
+      <h3>Monthly budget</h3>
+      <button class="modal-close" id="closeSettingsModal">✕</button>
+    </div>
+    <form id="settingsForm">
+      <label>Overall monthly budget</label>
+      <input type="number" id="budgetInput" step="1" min="0" placeholder="e.g. 2000" />
+      <p class="hint">Set to 0 to hide the budget progress bar.</p>
+      <div class="modal-actions">
+        <div class="modal-actions-right">
+          <button type="button" class="btn btn-ghost" id="cancelSettingsBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
