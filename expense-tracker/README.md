@@ -27,7 +27,7 @@ with charts — backed by a real server and database.
 npm install
 npm start
 ```
-Then open **http://localhost:3000**.
+Then open ## **http://localhost:3000**.
 
 The database is created and seeded automatically on first run: 9 starter categories,
 a $2000 starter budget, and ~55 sample transactions spread across the last two months
